@@ -26,9 +26,9 @@ ERROR_STATUS: dict[type[AppError], int] = {
     IntegrityConstraintError: status.HTTP_409_CONFLICT,
     DatabaseError: status.HTTP_500_INTERNAL_SERVER_ERROR,
     PriceMismatchError: status.HTTP_409_CONFLICT,
-    PickupDateTooSoonError: status.HTTP_422_UNPROCESSABLE_ENTITY,
+    PickupDateTooSoonError: status.HTTP_422_UNPROCESSABLE_CONTENT,
     DayFullError: status.HTTP_409_CONFLICT,
-    InvalidDateRangeError: status.HTTP_422_UNPROCESSABLE_ENTITY,
+    InvalidDateRangeError: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }
 
 

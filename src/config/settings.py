@@ -46,6 +46,14 @@ class Redis(BaseModel):
     url: RedisDsn
 
 
+class CorsConf(BaseModel):
+    origins: str = ""
+
+    @property
+    def origins_list(self) -> list[str]:
+        return [origin.strip() for origin in self.origins.split(",") if origin.strip()]
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=(BASE_DIR / ".env"),
@@ -62,6 +70,7 @@ class Settings(BaseSettings):
     db: DatabaseConf
     jwt: JWTConf
     redis: Redis
+    cors: CorsConf = CorsConf()
 
 
 settings = Settings()

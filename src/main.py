@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
 from config.logging import setup_root_logger
@@ -23,6 +24,16 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 setup_root_logger(level=logging.INFO)
 register_exception_handlers(app)
+
+if settings.cors.origins_list:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors.origins_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
 app.include_router(router)
 
 

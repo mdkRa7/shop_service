@@ -10,6 +10,7 @@ log = logging.getLogger(__name__)
 async_engine = create_async_engine(
     url=str(settings.db.url),
     echo=settings.db.echo,
+    pool_pre_ping=True,
 )
 
 
