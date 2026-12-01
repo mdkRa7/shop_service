@@ -1,4 +1,5 @@
 import logging
+import os
 from contextlib import asynccontextmanager
 
 import uvicorn
@@ -21,7 +22,14 @@ async def lifespan(app: FastAPI):
     await dispose()
 
 
-app = FastAPI(lifespan=lifespan)
+_IS_DEPLOYED = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+
+app = FastAPI(
+    lifespan=lifespan,
+    docs_url=None if _IS_DEPLOYED else "/docs",
+    redoc_url=None if _IS_DEPLOYED else "/redoc",
+    openapi_url=None if _IS_DEPLOYED else "/openapi.json",
+)
 setup_root_logger(level=logging.INFO)
 register_exception_handlers(app)
 
