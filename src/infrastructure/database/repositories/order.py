@@ -83,18 +83,27 @@ class OrderRepository(BaseRepository[Order]):
             conditions = [Order.status.in_(statuses)]
 
             if search:
-                search_conditions = [
-                    Order.customer_name.ilike(f"%{search}%"),
-                ]
+                normalized = search.strip()
+                if normalized.startswith(">"):
+                    digits = "".join(ch for ch in normalized[1:] if ch.isdigit())
+                    conditions.append(
+                        Order.number == int(digits)
+                        if digits and len(digits) <= 9
+                        else Order.number == -1
+                    )
+                else:
+                    search_conditions = [
+                        Order.customer_name.ilike(f"%{normalized}%"),
+                    ]
 
-                digits = "".join(ch for ch in search if ch.isdigit())
-                if digits:
-                    search_conditions.append(Order.phone.ilike(f"%{digits}%"))
+                    digits = "".join(ch for ch in normalized if ch.isdigit())
+                    if digits:
+                        search_conditions.append(Order.phone.ilike(f"%{digits}%"))
 
-                if search.isdigit():
-                    search_conditions.append(Order.number == int(search))
+                    if normalized.isdigit() and len(normalized) <= 9:
+                        search_conditions.append(Order.number == int(normalized))
 
-                conditions.append(or_(*search_conditions))
+                    conditions.append(or_(*search_conditions))
 
             stmt = (
                 select(Order, Filling.name, Recipe.name)
