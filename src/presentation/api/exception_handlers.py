@@ -7,6 +7,8 @@ from application.exceptions import (
     AppError,
     DatabaseError,
     DayFullError,
+    DayOffError,
+    DayOffHasOrdersError,
     IntegrityConstraintError,
     InvalidDateRangeError,
     InvalidTokenTypeError,
@@ -28,6 +30,8 @@ ERROR_STATUS: dict[type[AppError], int] = {
     PriceMismatchError: status.HTTP_409_CONFLICT,
     PickupDateTooSoonError: status.HTTP_422_UNPROCESSABLE_CONTENT,
     DayFullError: status.HTTP_409_CONFLICT,
+    DayOffError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    DayOffHasOrdersError: status.HTTP_409_CONFLICT,
     InvalidDateRangeError: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }
 

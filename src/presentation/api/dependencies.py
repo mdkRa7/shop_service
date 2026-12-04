@@ -6,11 +6,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from application.exceptions import TokenValidationError
 from application.use_cases import (
+    AddDayOff,
     AddOrder,
     CalculateTotalPrice,
     GetDecorations,
     GetFillings,
     ListMyOrders,
+    RemoveDayOff,
 )
 from application.use_cases.get_availability import GetAvailability
 from application.use_cases.get_dashboard_summary import GetDashboardSummary
@@ -26,6 +28,7 @@ from application.use_cases.recipes import (
 from application.use_cases.update_order_status import UpdateOrderStatus
 from infrastructure.database import get_session
 from infrastructure.database.repositories import (
+    DayOffRepository,
     DecorationRepository,
     FillingRepository,
     OrderRepository,
@@ -48,6 +51,10 @@ def get_order_repo(session: SessionDep):
     return OrderRepository(session)
 
 
+def get_day_off_repo(session: SessionDep):
+    return DayOffRepository(session)
+
+
 def get_recipe_repo(session: SessionDep):
     return RecipeRepository(session)
 
@@ -55,6 +62,7 @@ def get_recipe_repo(session: SessionDep):
 FillingRepoDep = Annotated[FillingRepository, Depends(get_filling_repo)]
 DecorationRepoDep = Annotated[DecorationRepository, Depends(get_decoration_repo)]
 OrderRepoDep = Annotated[OrderRepository, Depends(get_order_repo)]
+DayOffRepoDep = Annotated[DayOffRepository, Depends(get_day_off_repo)]
 RecipeRepoDep = Annotated[RecipeRepository, Depends(get_recipe_repo)]
 
 
@@ -99,17 +107,33 @@ def get_add_order_use_case(
     decoration_repo: DecorationRepoDep,
     filling_repo: FillingRepoDep,
     recipe_repo: RecipeRepoDep,
+    day_off_repo: DayOffRepoDep,
 ) -> AddOrder:
     return AddOrder(
         order_repo=order_repo,
         filling_repo=filling_repo,
         decoration_repo=decoration_repo,
         recipe_repo=recipe_repo,
+        day_off_repo=day_off_repo,
     )
 
 
-def get_availability_use_case(repo: OrderRepoDep) -> GetAvailability:
-    return GetAvailability(repo)
+def get_availability_use_case(
+    repo: OrderRepoDep,
+    day_off_repo: DayOffRepoDep,
+) -> GetAvailability:
+    return GetAvailability(repo, day_off_repo)
+
+
+def get_add_day_off_use_case(
+    day_off_repo: DayOffRepoDep,
+    order_repo: OrderRepoDep,
+) -> AddDayOff:
+    return AddDayOff(day_off_repo=day_off_repo, order_repo=order_repo)
+
+
+def get_remove_day_off_use_case(day_off_repo: DayOffRepoDep) -> RemoveDayOff:
+    return RemoveDayOff(day_off_repo=day_off_repo)
 
 
 def get_list_my_orders_use_case(repo: OrderRepoDep) -> ListMyOrders:
@@ -186,6 +210,8 @@ GetOrderDetailDep = Annotated[GetOrderDetail, Depends(get_order_detail_use_case)
 ListOrdersDep = Annotated[ListOrders, Depends(get_list_orders_use_case)]
 GetAvailabilityDep = Annotated[GetAvailability, Depends(get_availability_use_case)]
 AddOrderDep = Annotated[AddOrder, Depends(get_add_order_use_case)]
+AddDayOffDep = Annotated[AddDayOff, Depends(get_add_day_off_use_case)]
+RemoveDayOffDep = Annotated[RemoveDayOff, Depends(get_remove_day_off_use_case)]
 GetListMyOrdersDep = Annotated[ListMyOrders, Depends(get_list_my_orders_use_case)]
 CalculateTotalPriceDep = Annotated[
     CalculateTotalPrice, Depends(calculate_total_price_use_case)

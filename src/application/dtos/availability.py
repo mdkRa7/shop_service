@@ -7,3 +7,5 @@ class DayAvailabilityDTO:
     day: date
     is_available: bool
     free_slots: int
+    is_day_off: bool = False
+    orders_count: int = 0

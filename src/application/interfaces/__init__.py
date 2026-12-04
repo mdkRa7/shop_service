@@ -1,3 +1,4 @@
 from .active_protocol import ActiveRepositoryProtocol
+from .day_off_protocol import DayOffRepositoryProtocol
 from .order_protocol import OrderRepositoryProtocol
 from .recipe_protocol import RecipeRepositoryProtocol

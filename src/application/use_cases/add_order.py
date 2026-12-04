@@ -4,11 +4,13 @@ from decimal import Decimal
 from application.dtos import CreateOrderDTO, OutputOrderDTO
 from application.exceptions import (
     DayFullError,
+    DayOffError,
     PickupDateTooSoonError,
     PriceMismatchError,
 )
 from application.interfaces import (
     ActiveRepositoryProtocol,
+    DayOffRepositoryProtocol,
     OrderRepositoryProtocol,
     RecipeRepositoryProtocol,
 )
@@ -25,15 +27,20 @@ class AddOrder:
         decoration_repo: ActiveRepositoryProtocol,
         filling_repo: ActiveRepositoryProtocol,
         recipe_repo: RecipeRepositoryProtocol,
+        day_off_repo: DayOffRepositoryProtocol,
     ):
         self._order_repo = order_repo
         self._decoration_repo = decoration_repo
         self._filling_repo = filling_repo
         self._recipe_repo = recipe_repo
+        self._day_off_repo = day_off_repo
 
     async def execute(self, dto: CreateOrderDTO) -> OutputOrderDTO:
         if dto.pickup_date < earliest_pickup_date():
             raise PickupDateTooSoonError()
+
+        if await self._day_off_repo.get_by_day(dto.pickup_date) is not None:
+            raise DayOffError()
 
         counts = await self._order_repo.counts_by_date_range(
             dto.pickup_date, dto.pickup_date

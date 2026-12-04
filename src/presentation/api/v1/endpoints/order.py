@@ -2,12 +2,13 @@ import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 
 from application.dtos.order import CreateOrderDTO
 from config.settings import settings
 from domain.enums import OrderStatus
 from presentation.api.dependencies import (
+    AddDayOffDep,
     AddOrderDep,
     CalculateTotalPriceDep,
     CurrentAdminIdDep,
@@ -16,10 +17,13 @@ from presentation.api.dependencies import (
     GetListMyOrdersDep,
     GetOrderDetailDep,
     ListOrdersDep,
+    RemoveDayOffDep,
     UpdateOrderStatusDep,
 )
 from presentation.api.schemas import (
     DayAvailabilityRead,
+    DayOffCreate,
+    DayOffRead,
     OrderAdd,
     OrderRead,
     PriceCalculateRequest,
@@ -78,6 +82,26 @@ async def get_availability(
     use_case: GetAvailabilityDep,
 ):
     return await use_case.execute(date_from, date_to)
+
+
+@router.post("/day-offs", response_model=DayOffRead, status_code=201)
+async def add_day_off(
+    data: DayOffCreate,
+    _: CurrentAdminIdDep,
+    use_case: AddDayOffDep,
+):
+    entity = await use_case.execute(data.day)
+    return DayOffRead(day=entity.day)
+
+
+@router.delete("/day-offs/{day}", status_code=204)
+async def remove_day_off(
+    day: date,
+    _: CurrentAdminIdDep,
+    use_case: RemoveDayOffDep,
+):
+    await use_case.execute(day)
+    return Response(status_code=204)
 
 
 @router.get("", response_model=OrderListRead)

@@ -2,7 +2,7 @@ from domain.exceptions import AppError
 
 
 class PriceMismatchError(AppError):
-    message = "The price has changed. Please review the updated price and confirm the order again."
+    message = "Цена изменилась. Проверьте итог и попробуйте ещё раз."
 
 
 class InvalidTokenTypeError(AppError):
@@ -30,8 +30,19 @@ class InvalidDateRangeError(AppError):
 
 
 class PickupDateTooSoonError(AppError):
-    message = "Pickup date is too soon. Orders are accepted starting from tomorrow."
+    message = "На эту дату уже нельзя заказать. Выберите день начиная с завтрашнего."
 
 
 class DayFullError(AppError):
-    message = "This day is fully booked. Please choose another date."
+    message = "На эту дату уже 3 заказа. Выберите другую дату."
+
+
+class DayOffError(AppError):
+    message = "Этот день — выходной. Выберите другую дату."
+
+
+class DayOffHasOrdersError(AppError):
+    message = (
+        "На эту дату уже есть заказы. Сначала перенесите или отмените их, "
+        "потом сделайте день выходным."
+    )
