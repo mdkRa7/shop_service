@@ -1,141 +1,141 @@
 # shop_service
 
-Сервис магазина для кондитерской Sweet Story / Torty: каталог рецептов, начинок и декора, расчёт цены, оформление заказов, доступность дат самовывоза и админские функции. Написан на FastAPI. Работает вместе с `user_service` (авторизация) и фронтендом на Next.js.
+Store service for the Sweet Story / Torty pastry shop: catalog of recipes, fillings, and decorations; price calculation; order placement; pickup date availability; and admin functions. Written in FastAPI. Works together with `user_service` (authorization) and the Next.js frontend.
 
-## Возможности
+## Features
 
-- Каталог активных начинок, декора и рецептов
-- Создание, изменение и мягкое удаление рецептов (только админ)
-- Предварительный расчёт стоимости торта
-- Оформление заказа с повторной проверкой цены на сервере (`expected_price`)
-- Календарь доступности дат самовывоза и дневной лимит заказов
-- Список «Мои заказы» для пользователя
-- Для админа: список заказов с фильтрами и поиском, детали заказа, смена статуса, сводка для дашборда
+- Catalog of active fillings, decorations, and recipes
+- Creating, updating, and soft-deleting recipes (admin only)
+- Preliminary cake price calculation
+- Order placement with server-side price re-validation (`expected_price`)
+- Pickup date availability calendar and daily order limit
+- "My orders" list for the user
+- For admins: order list with filters and search, order details, status updates, dashboard summary
 
-## Стек
+## Stack
 
 Python 3.13 · FastAPI · SQLAlchemy 2 (async) + asyncpg · PostgreSQL · Alembic · PyJWT · Poetry · Docker
 
-## Архитектура
+## Architecture
 
-Слои (Clean Architecture):
+Layers (Clean Architecture):
 
 ```
 src/
-  presentation/   эндпоинты FastAPI, схемы Pydantic, зависимости авторизации
-  application/    сценарии (use cases), DTO, интерфейсы репозиториев
-  domain/         бизнес-правила: цена, дата самовывоза, статусы, константы
-  infrastructure/ БД (модели, репозитории), проверка JWT, клиент Redis
-  config/         настройки и логирование
-alembic/          миграции (включая начальные данные: начинки, декор, рецепты)
+  presentation/   FastAPI endpoints, Pydantic schemas, authorization dependencies
+  application/    use cases, DTOs, repository interfaces
+  domain/         business rules: price, pickup date, statuses, constants
+  infrastructure/ DB (models, repositories), JWT verification, Redis client
+  config/         settings and logging
+alembic/          migrations (including seed data: fillings, decorations, recipes)
 ```
 
-## Авторизация
+## Authorization
 
-Сервис **сам не выдаёт токены**. Вход и регистрация выполняются в `user_service`, он ставит cookie `access_token` (JWT, RS256). `shop_service` проверяет его **публичным ключом**. Приватный ключ хранится только в `user_service`.
+The service **does not issue tokens itself**. Sign-in and registration are handled by `user_service`, which sets the `access_token` cookie (RS256 JWT). `shop_service` verifies it with the **public key**. The private key is stored only in `user_service`.
 
-- Эндпоинты без авторизации: каталог, расчёт цены, доступность дат.
-- Нужен вход: создание заказа, «Мои заказы».
-- Нужна роль `admin` (в токене `role=admin`): управление рецептами, список и детали заказов, смена статуса, дашборд. Иначе ответ 403.
+- Endpoints without authorization: catalog, price calculation, date availability.
+- Sign-in required: order creation, "My orders".
+- `admin` role required (`role=admin` in the token): recipe management, order list and details, status updates, dashboard. Otherwise, the response is 403.
 
 ## API
 
-Все маршруты начинаются с `/v1`.
+All routes start with `/v1`.
 
-| Метод | Путь | Доступ | Описание |
+| Method | Path | Access | Description |
 |---|---|---|---|
-| GET | `/v1/healthcheck` | все | Проверка, что сервис жив |
-| GET | `/v1/fillings` | все | Активные начинки |
-| GET | `/v1/decorations` | все | Активный декор |
-| GET | `/v1/recipes` | все | Список рецептов |
-| GET | `/v1/recipes/{id}` | все | Один рецепт |
-| POST | `/v1/recipes` | админ | Создать рецепт |
-| PATCH | `/v1/recipes/{id}` | админ | Изменить рецепт |
-| DELETE | `/v1/recipes/{id}` | админ | Удалить (деактивировать) рецепт |
-| POST | `/v1/orders/total_price` | все | Расчёт цены |
-| GET | `/v1/orders/availability` | все | Доступность дат (`date_from`, `date_to`) |
-| POST | `/v1/orders` | вход | Создать заказ |
-| GET | `/v1/orders/me` | вход | Мои заказы |
-| GET | `/v1/orders` | админ | Все заказы (фильтр по статусам, поиск, пагинация) |
-| GET | `/v1/orders/{id}` | админ | Детали заказа |
-| PATCH | `/v1/orders/{id}/status` | админ | Сменить статус |
-| GET | `/v1/dashboard/summary` | админ | Сводка для дашборда |
+| GET | `/v1/healthcheck` | everyone | Checks that the service is alive |
+| GET | `/v1/fillings` | everyone | Active fillings |
+| GET | `/v1/decorations` | everyone | Active decorations |
+| GET | `/v1/recipes` | everyone | List of recipes |
+| GET | `/v1/recipes/{id}` | everyone | Single recipe |
+| POST | `/v1/recipes` | admin | Create a recipe |
+| PATCH | `/v1/recipes/{id}` | admin | Update a recipe |
+| DELETE | `/v1/recipes/{id}` | admin | Delete (deactivate) a recipe |
+| POST | `/v1/orders/total_price` | everyone | Price calculation |
+| GET | `/v1/orders/availability` | everyone | Date availability (`date_from`, `date_to`) |
+| POST | `/v1/orders` | signed in | Create an order |
+| GET | `/v1/orders/me` | signed in | My orders |
+| GET | `/v1/orders` | admin | All orders (status filter, search, pagination) |
+| GET | `/v1/orders/{id}` | admin | Order details |
+| PATCH | `/v1/orders/{id}/status` | admin | Change status |
+| GET | `/v1/dashboard/summary` | admin | Dashboard summary |
 
-Интерактивная документация: `/docs` (Swagger).
+Interactive documentation: `/docs` (Swagger).
 
-## Бизнес-правила
+## Business rules
 
-- Не больше **3 заказов на день** (`MAX_ORDERS_PER_DAY`).
-- Самовывоз минимум **через 1 день** после заказа.
-- Календарь запрашивается не более чем на **62 дня**.
-- Часовой пояс магазина: `Europe/Minsk`.
-- Статусы заказа: `new` → `confirmed` → `ready` → `done`, а также `cancelled`.
-- Цена считается на сервере: `вес × цена за кг + декор`. Если она отличается от `expected_price` клиента, сервер возвращает 409.
+- No more than **3 orders per day** (`MAX_ORDERS_PER_DAY`).
+- Pickup no earlier than **1 day** after the order.
+- The calendar can be requested for no more than **62 days**.
+- Store timezone: `Europe/Minsk`.
+- Order statuses: `new` → `confirmed` → `ready` → `done`, and `cancelled`.
+- The price is calculated on the server: `weight × price per kg + decoration`. If it differs from the client's `expected_price`, the server returns 409.
 
-Значения констант лежат в `src/domain/constants.py`.
+Constant values are in `src/domain/constants.py`.
 
-## Локальный запуск через Docker
+## Local setup with Docker
 
-1. Положите **публичный** ключ из `user_service` в `keys/public.pem` (приватный ключ здесь не нужен).
-2. Создайте файл с настройками:
+1. Put the **public** key from `user_service` into `keys/public.pem` (the private key is not needed here).
+2. Create the settings file:
 
    ```bash
    cp .env.template .env.docker
    ```
 
-   Для Docker замените `localhost` на `pg`, например `postgresql+asyncpg://user:password@pg:5432/shop_service`, и задайте `PG_NAME`, `PG_USER`, `PG_PASS`.
+   For Docker, replace `localhost` with `pg`, e.g. `postgresql+asyncpg://user:password@pg:5432/shop_service`, and set `PG_NAME`, `PG_USER`, `PG_PASS`.
 
-3. Запуск:
+3. Start:
 
    ```bash
    docker compose up -d --build
    docker compose exec app alembic upgrade head
    ```
 
-4. Проверка:
+4. Verification:
 
    ```bash
    curl http://127.0.0.1:8006/v1/healthcheck
    ```
 
-Порты локально: сервис — `8006`, Postgres — `5437`.
+Local ports: service — `8006`, Postgres — `5437`.
 
-## Локальный запуск без Docker
+## Local setup without Docker
 
 ```bash
 poetry install
-cp .env.template .env      # заполните значения
-alembic upgrade head       # из корня проекта
+cp .env.template .env      # fill in the values
+alembic upgrade head       # from the project root
 cd src
 uvicorn main:app --reload --port 8006
 ```
 
-## Переменные окружения
+## Environment variables
 
-Префикс `CONFIG__`, вложенность через `__`.
+Prefix `CONFIG__`, nesting via `__`.
 
-| Переменная | Описание |
+| Variable | Description |
 |---|---|
-| `CONFIG__DB__URL` | Подключение к Postgres: `postgresql+asyncpg://user:pass@host:5432/db` |
-| `CONFIG__JWT__PUBLIC_KEY_PATH` | Путь к публичному ключу `user_service` (относительный от корня проекта или абсолютный) |
-| `CONFIG__REDIS__URL` | Адрес Redis. Параметр обязателен для запуска, но сейчас код использует Redis только для создания клиента |
-| `CONFIG__CORS__ORIGINS` | Список origin через запятую. Нужен, только если фронтенд обращается к API напрямую |
+| `CONFIG__DB__URL` | PostgreSQL connection: `postgresql+asyncpg://user:pass@host:5432/db` |
+| `CONFIG__JWT__PUBLIC_KEY_PATH` | Path to the `user_service` public key (relative to the project root or absolute) |
+| `CONFIG__REDIS__URL` | Redis address. Required for startup, but the code currently uses Redis only to create a client |
+| `CONFIG__CORS__ORIGINS` | Comma-separated list of origins. Needed only if the frontend calls the API directly |
 
-Файлы `.env`, `.env.docker` и папка `keys/` не должны попадать в Git.
+`.env`, `.env.docker`, and `keys/` must not be committed to Git.
 
-## Деплой (Northflank)
+## Deployment (Northflank)
 
-1. Создайте **Combined service** из репозитория, билд из `Dockerfile`, публичный HTTP-порт **8000**.
-2. База: отдельная база Postgres для этого сервиса (не та же, что у `user_service`, иначе пересекутся таблицы `alembic_version`). В `CONFIG__DB__URL` используйте драйвер `postgresql+asyncpg://`; если нужен TLS, добавьте `?ssl=require`.
-3. Публичный JWT-ключ добавьте как **Secret file** и смонтируйте по абсолютному пути, например `/run/secrets/public.pem`. Укажите его в `CONFIG__JWT__PUBLIC_KEY_PATH`. Ключ должен быть **тем же**, что у `user_service`.
-4. Укажите `CONFIG__REDIS__URL` (можно тот же Redis, что и у `user_service`).
-5. Один раз выполните миграции: job с командой `alembic upgrade head`. Они же добавят начальные начинки, декор и рецепты.
-6. Проверьте `https://<адрес-сервиса>/v1/healthcheck`.
-7. Укажите адрес сервиса во фронтенде как `SHOP_SERVICE_URL` (без `/v1`) и сделайте Redeploy.
+1. Create a **Combined service** from the repository, built from the `Dockerfile`, with public HTTP port **8000**.
+2. Database: a separate Postgres database for this service (not the same one as `user_service`, otherwise the `alembic_version` tables will collide). In `CONFIG__DB__URL`, use the `postgresql+asyncpg://` driver; if TLS is required, add `?ssl=require`.
+3. Add the public JWT key as a **Secret file** and mount it at an absolute path, e.g. `/run/secrets/public.pem`. Set it in `CONFIG__JWT__PUBLIC_KEY_PATH`. The key must be the **same** as in `user_service`.
+4. Set `CONFIG__REDIS__URL` (can be the same Redis as `user_service`).
+5. Run migrations once: a job with `alembic upgrade head`. They also add the initial fillings, decorations, and recipes.
+6. Check `https://<service-address>/v1/healthcheck`.
+7. In the frontend, set the service address as `SHOP_SERVICE_URL` (without `/v1`) and Redeploy.
 
-## Безопасность
+## Security
 
-- Токены проверяются публичным ключом, поэтому подделать их без приватного ключа нельзя.
-- Все изменяющие эндпоинты каталога и заказов защищены проверкой роли `admin` на сервере. Проверка на фронтенде нужна только для интерфейса.
-- Цена не берётся от клиента: сервер считает её сам и сверяет с ожидаемой.
-- Приватный ключ и файлы `.env*` не хранятся в Git.
+- Tokens are verified with the public key, so they cannot be forged without the private key.
+- All mutating catalog and order endpoints are protected by server-side `admin` role checks. Frontend checks are only for the UI.
+- The price is not taken from the client: the server calculates it itself and compares it with the expected price.
+- The private key and `.env*` files are not stored in Git.
